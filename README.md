@@ -7,6 +7,27 @@ All three clients share one API, one permission model and one look. Dates are
 presented in the Jalali calendar in the UI, while the API always exchanges
 Gregorian ISO dates — conversion happens only at the edges.
 
+## Screenshots
+
+The Flutter client running against the seeded demo data (captured from the web
+build; Android, iOS and Windows render the same screens).
+
+| Sign in | Dashboard |
+| --- | --- |
+| <img src="docs/screenshots/login.png" width="480" alt="Sign-in screen with the demo accounts"> | <img src="docs/screenshots/dashboard.png" width="480" alt="Dashboard with project, task and report statistics"> |
+
+| Projects | Tasks |
+| --- | --- |
+| <img src="docs/screenshots/projects.png" width="480" alt="Project list with search, status filter and progress"> | <img src="docs/screenshots/tasks.png" width="480" alt="Tasks grouped by status with assignees and progress"> |
+
+| Daily reports | Jalali calendar |
+| --- | --- |
+| <img src="docs/screenshots/reports.png" width="480" alt="Daily reports with visibility, project tags and attachments"> | <img src="docs/screenshots/calendar.png" width="480" alt="Jalali month grid with holidays, events and milestones"> |
+
+| Users | Profile |
+| --- | --- |
+| <img src="docs/screenshots/users.png" width="480" alt="User list with roles and activation controls"> | <img src="docs/screenshots/profile.png" width="480" alt="Profile with personal and organisational information"> |
+
 ## Requirements
 
 - Node.js 20+ with npm (npm workspaces are used for `server` and `web`)
