@@ -27,7 +27,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"mobile", origin, size)) {
+  // "سامانه گزارش پروژه" as universal character names, so the title bar is
+  // correct regardless of how the compiler interprets the source encoding.
+  if (!window.Create(
+          L"\u0633\u0627\u0645\u0627\u0646\u0647 \u06af\u0632\u0627\u0631\u0634 \u067e\u0631\u0648\u0698\u0647",
+          origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
