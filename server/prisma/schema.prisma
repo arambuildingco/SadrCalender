@@ -1,0 +1,261 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Roles are stored as strings ("ADMIN" | "MANAGER" | "CLIENT") because the
+// SQLite connector does not support native enums. Values are validated in
+// the API layer with zod.
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  username       String   @unique
+  passwordHash   String
+  fullName       String
+  role           String   @default("CLIENT")
+  isActive       Boolean  @default(true)
+
+  // Personnel information
+  phone          String?
+  nationalId     String?
+  employeeCode   String?
+  jobTitle       String?
+  department     String?
+  hireDate       DateTime?
+  birthDate      DateTime?
+  address        String?
+  avatarUrl      String?
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  createdProjects    Project[]        @relation("ProjectCreator")
+  clientProjects     Project[]        @relation("ProjectClient")
+  memberships        ProjectMember[]
+  tasksAssigned      Task[]           @relation("TaskAssignee")
+  tasksCreated       Task[]           @relation("TaskCreator")
+  taskStepsCompleted TaskStep[]       @relation("StepCompleter")
+  reports            DailyReport[]    @relation("ReportAuthor")
+  attachments        ReportAttachment[]
+  refreshTokens      RefreshToken[]
+  events             Event[]
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  status      String   @default("ACTIVE") // PLANNED | ACTIVE | ON_HOLD | COMPLETED | CANCELLED
+  priority    String   @default("MEDIUM") // LOW | MEDIUM | HIGH | CRITICAL
+  startDate   DateTime?
+  endDate     DateTime?
+  budget      Float?
+  location    String?
+  progress    Int      @default(0)
+
+  clientId    String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  client      User?           @relation("ProjectClient", fields: [clientId], references: [id], onDelete: SetNull)
+  createdBy   User            @relation("ProjectCreator", fields: [createdById], references: [id])
+  members     ProjectMember[]
+  tasks       Task[]
+  reports     DailyReport[]
+  events      Event[]
+
+  @@index([status])
+  @@index([clientId])
+}
+
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+  roleOnProject String @default("MEMBER") // MANAGER | MEMBER | CLIENT
+  joinedAt  DateTime @default(now())
+
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  projectId   String
+  parentId    String?
+  title       String
+  description String?
+  status      String    @default("TODO") // TODO | IN_PROGRESS | BLOCKED | DONE | CANCELLED
+  priority    String    @default("MEDIUM")
+  assigneeId  String?
+  startDate   DateTime?
+  dueDate     DateTime?
+  sortOrder   Int       @default(0)
+  progress    Int       @default(0)
+
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent      Task?       @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks    Task[]      @relation("Subtasks")
+  assignee    User?       @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy   User        @relation("TaskCreator", fields: [createdById], references: [id])
+  steps       TaskStep[]
+  reports     DailyReport[]
+
+  @@index([projectId])
+  @@index([assigneeId])
+  @@index([parentId])
+}
+
+model TaskStep {
+  id          String    @id @default(cuid())
+  taskId      String
+  title       String
+  description String?
+  isDone      Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  dueDate     DateTime?
+  completedAt DateTime?
+  completedById String?
+
+  task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  completedBy User?     @relation("StepCompleter", fields: [completedById], references: [id], onDelete: SetNull)
+  reports     DailyReport[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([taskId])
+}
+
+model DailyReport {
+  id          String   @id @default(cuid())
+  authorId    String
+  // Calendar day of the report. Stored as UTC midnight of the Gregorian date.
+  reportDate  DateTime
+  title       String
+  content     String
+  hoursWorked Float?
+  progress    Int?
+  // PRIVATE: only the author (and admins) can read. SHARED: visible to the team.
+  // Reports attached to a project/task are always SHARED.
+  visibility  String   @default("PRIVATE")
+  projectId   String?
+  taskId      String?
+  stepId      String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  author      User     @relation("ReportAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  task        Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  step        TaskStep? @relation(fields: [stepId], references: [id], onDelete: SetNull)
+  attachments ReportAttachment[]
+
+  @@index([authorId])
+  @@index([reportDate])
+  @@index([projectId])
+  @@index([taskId])
+}
+
+model ReportAttachment {
+  id           String   @id @default(cuid())
+  reportId     String
+  uploadedById String
+  fileName     String
+  originalName String
+  mimeType     String
+  size         Int
+  kind         String // IMAGE | VIDEO | DOCUMENT
+  url          String
+  createdAt    DateTime @default(now())
+
+  report       DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  uploadedBy   User        @relation(fields: [uploadedById], references: [id])
+
+  @@index([reportId])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Calendar
+// ---------------------------------------------------------------------------
+
+/// Cached occasions/holidays fetched from holidayapi.ir (source: time.ir).
+model HolidayEvent {
+  id                    String   @id @default(cuid())
+  jalaliDate            String // "1404-09-16"
+  gregorianDate         DateTime
+  title                 String
+  additionalDescription String?
+  isHoliday             Boolean  @default(false)
+  isReligious           Boolean  @default(false)
+  source                String   @default("holidayapi.ir")
+  createdAt             DateTime @default(now())
+
+  @@unique([jalaliDate, title])
+  @@index([jalaliDate])
+  @@index([gregorianDate])
+}
+
+/// Marks which Jalali months have been synchronised from the internet.
+model CalendarSync {
+  id        String   @id @default(cuid())
+  monthKey  String   @unique // "1404-09"
+  dayCount  Int      @default(0)
+  syncedAt  DateTime @default(now())
+}
+
+/// User-created calendar events (personal, project or organisation wide).
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startDate   DateTime
+  endDate     DateTime?
+  allDay      Boolean  @default(true)
+  color       String?
+  visibility  String   @default("ORGANIZATION") // PRIVATE | PROJECT | ORGANIZATION
+  ownerId     String
+  projectId   String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([startDate])
+  @@index([ownerId])
+  @@index([projectId])
+}
