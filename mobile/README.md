@@ -59,6 +59,9 @@ flutter build web --release
 
 ## Notes
 
+- Vazirmatn (SIL OFL 1.1, `assets/fonts/`) is bundled and set as the app font
+  in `lib/core/theme.dart`, so Persian text renders on every target without
+  depending on system or web fonts.
 - Packages were resolved through the Flutter China mirror in this environment
   (`PUB_HOSTED_URL=https://pub.flutter-io.cn`) because pub.dev was blocked.
 - Jalali conversion is a Dart port of `jalaali-js` (the library used by the web

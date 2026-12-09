@@ -116,6 +116,7 @@ ThemeData buildAppTheme() {
   final base = ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
+    fontFamily: 'Vazirmatn',
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.brand,
       primary: AppColors.brand,
